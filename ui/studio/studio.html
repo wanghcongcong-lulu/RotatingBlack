@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rotating Black · 动态壁纸创作</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101217;color:#f3f5fa;font:14px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;color-scheme:dark}
+html{background:#101217}
+main{max-width:1600px;padding:24px;margin:auto}
+.embedded main{padding:6px 4px 20px}
+header,footer,.row,.tools,.seg{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,footer,.row{justify-content:space-between}
+h1{font-size:24px;letter-spacing:-.5px;margin:0}
+button,input,select{font:inherit;color:inherit;min-width:0}
+button,select,input[type=text]{border-radius:9px;padding:8px 12px;background:#ffffff0b;border:1px solid #ffffff1c}
+button,select,input[type=range],input[type=checkbox],input[type=color]{cursor:pointer}
+option{background:#20242c;color:#fff}
+button:hover{background:#ffffff20}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:#9ee7ce;color:#0f3027;font-weight:650}
+button.selected{background:#9ee7ce25;color:#9ee7ce;border-color:#89ebcb77}
+input[type=range]{width:100%}
+input[type=range],input[type=checkbox]{accent-color:#91dec6;margin:0}
+input[type=color]{padding:0;width:34px;height:23px;border:0;background:none}
+input[type=text]{width:100%}
+input[type=checkbox]{width:16px;height:16px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;margin:16px 0}
+aside,.work{border:1px solid #ffffff13;background:#191c23;border-radius:17px;overflow:hidden}
+aside{padding:16px}
+section+section{border-top:1px solid #ffffff15;padding-top:14px;margin-top:14px}
+h2{font-size:14px;margin:0 0 12px}
+.work{align-self:start;position:sticky;top:4px}
+.tools{padding:12px}
+.stage{display:grid;place-items:center;background:#090b0f;min-height:280px;height:clamp(280px,55vh,820px);position:relative;overflow:hidden}
+#view{position:relative;touch-action:none;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#brush{position:absolute;border:1px solid white;box-shadow:0 0 0 1px #0008;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
+#view.paint{cursor:crosshair}
+#view.paint .surface{visibility:hidden}
+#view.paint .overlay{display:none}
+#empty{display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;text-align:center}
+#empty strong{font-size:19px}
+small,#status,.hint,output{color:#aab4c4;font-size:12px}
+#status.error{color:#ffad99}
+#status{padding:8px 14px;min-height:32px}
+.segment{display:flex;gap:4px;margin-bottom:12px}
+.segment button{flex:1;padding:6px}
+.row{margin:9px 0;font-size:13px}
+.range{display:grid;grid-template-columns:62px 1fr 36px;gap:8px}
+output{text-align:right;font-variant-numeric:tabular-nums}
+select{max-width:175px;padding:5px 8px}
+[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.work{position:static}.stage{height:43vh}main{padding:12px}}
+</style>
+<main>
+<header><h1>动态壁纸创作</h1>
+<div class="seg">
+<select id="library" hidden aria-label="载入已保存的作品"><option value="">我的作品</option></select>
+<button id="openProject">打开工程</button><button id="openImage" class="primary">导入图片</button>
+<input type="file" hidden id="imageFile" accept="image/jpeg,image/png,image/webp">
+<input type="file" hidden id="projectFile" accept=".rbscene,.json,.html">
+</div></header>
+<div class="grid">
+<div class="work">
+<div class="tools">
+<button id="play" class="selected">预览</button><button id="draw">涂抹</button><button id="erase">擦除</button>
+<button id="undo">撤销</button><button id="clear">清空本层</button><button id="fill">全图</button>
+<button id="pause" style="margin-left:auto">暂停</button>
+</div>
+<div class="stage" id="stage">
+<div id="empty"><strong>拖入一张图片，开始创作</strong><small>JPG、PNG、WebP · 最长边 4096 像素</small><button id="demo">试用内置示例</button></div>
+<div id="view" hidden><canvas class="surface"></canvas><canvas class="overlay"></canvas><canvas id="guide"></canvas><div id="brush" hidden></div></div>
+</div>
+<div id="status" role="status">选择动效后，用画笔标出希望运动的区域。</div>
+<div class="tools">
+<button id="saveProject">导出工程</button><button id="export">导出网页壁纸</button>
+<button id="save" hidden>保存到壁纸库</button><button id="apply" class="primary" hidden>保存并应用</button>
+</div>
+</div>
+<aside>
+<section><h2>作品名称</h2><input id="title" type="text" maxlength="60" value="我的动态壁纸"></section>
+<section><h2>局部动效</h2>
+<div class="segment"><button data-layer="0" class="selected">风吹</button><button data-layer="1">水波</button><button data-layer="2">呼吸</button></div>
+<div id="local"></div><p class="hint">三种动效可分别涂抹、叠加。预览时移动鼠标或点击画面。</p>
+</section>
+<section><h2>光影与交互</h2><div id="motion"></div>
+<label class="row">点击涟漪<input type="checkbox" id="ripple"></label>
+<label class="row">显示时钟<input type="checkbox" id="clock"></label>
+<label class="row">粒子<select id="particles"><option value="none">关闭</option><option value="fireflies">萤火虫</option><option value="snow">落雪</option><option value="rain">雨丝</option></select></label>
+<div id="density"></div>
+<label class="row">粒子、时钟与频谱颜色<input id="tint" type="color"></label>
+</section>
+<section><h2>声音与性能</h2>
+<label class="row">音乐响应<input type="checkbox" id="audio"></label>
+<label class="row">显示频谱<input type="checkbox" id="bars"></label>
+<div class="hint" id="audioHint" hidden>预览使用模拟节拍。在新版客户端中通过「保存并应用」启用系统音频频谱。</div>
+<label class="row">帧率上限<select id="fps"><option>15</option><option>24</option><option>30</option><option>60</option></select></label>
+<label class="row">渲染比例<select id="quality"><option value="1">100%</option><option value="0.75">75%</option><option value="0.5">50%</option></select></label>
+</section>
+</aside>
+</div>
+</main>
+<script>
+/* PLAYER_SOURCE */
+/* EDITOR_SOURCE */
+</script>
+</html>

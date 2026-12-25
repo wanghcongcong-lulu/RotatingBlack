@@ -1,0 +1,132 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct Parameters {
+    float4 sizeTime;       // width, height, wrapped angle, object scale
+    float4 placement;      // x-offset / screen, relief, brightness, active scene
+    float4 tint;           // metal tint, darkness
+    float4 pointer;        // normalized pointer, elapsed seconds, unused
+};
+
+struct SkyOut { float4 position [[position]]; };
+struct SculptureOut {
+    float4 position [[position]];
+    float3 normal;
+    float3 world;
+    float2 uv;
+    float cavity;
+};
+
+constant float PI = 3.14159265359f;
+constant float TAU = 6.28318530718f;
+constant uint SLICES = 320u;
+constant uint FACES = 96u;
+
+vertex SkyOut fullscreen(uint vi [[vertex_id]]) {
+    float2 p = float2(float((vi << 1) & 2u), float(vi & 2u));
+    SkyOut v; v.position = float4(p * 2.0f - 1.0f, 0.9999f, 1.0f);
+    return v;
+}
+
+float speckle(float2 p) {
+    float3 t = fract(float3(p.xyx) * 0.1031f);
+    t += dot(t, t.yzx + 33.33f);
+    return fract((t.x + t.y) * t.z) - 0.5f;
+}
+
+fragment half4 backdrop(SkyOut in [[stage_in]], constant Parameters &a [[buffer(0)]]) {
+    float2 uv = in.position.xy / a.sizeTime.xy;
+    float2 p = (uv - float2(0.49f + a.placement.x, 0.47f)) * a.sizeTime.xy / min(a.sizeTime.x,a.sizeTime.y);
+    float2 key = p - float2(-0.23f,-0.27f);
+    float back = 0.010f + 0.104f * exp(-dot(key,key) * 4.4f);
+    back += 0.034f * exp(-dot(p,p) * 1.3f);
+    float3 ink = back * (0.28f + 0.72f * a.tint.rgb) * float3(0.94f, 0.98f, 1.04f);
+    float penumbra = exp(-p.x*p.x*10.0f - powr(abs((p.y - 0.41f) * 26.0f), 2.0f));
+    ink *= 1.0f - penumbra * 0.8f;
+    ink += speckle(in.position.xy) * (1.3f/255.0f);
+    return half4(half3(ink * a.placement.z), 1);
+}
+
+float3 turn(float3 v, float t) {
+    float x = -0.42f + 0.29f*sin(t);
+    float y =  0.56f + 0.24f*cos(t * 2.0f);
+    float z = -0.50f + 0.28f*sin(t + 0.45f);
+    float2 yz = float2(v.y*cos(x) - v.z*sin(x), v.y*sin(x) + v.z*cos(x));
+    float2 xz = float2(v.x*cos(y) + yz.y*sin(y), -v.x*sin(y) + yz.y*cos(y));
+    return float3(xz.x*cos(z) - yz.x*sin(z), xz.x*sin(z) + yz.x*cos(z), xz.y);
+}
+
+// One continuous closed band. The ellipse twists three half-turns along a gently warped
+// orbit; all terms are integer harmonics of the global angle so the seam is C1.
+float3 band(float u, float v, float t, float depth) {
+    float twist = u * 1.5f + t - 0.34f;
+    float d = sin(2.0f*u + t + 0.50f);
+    float radius = 0.754f + 0.056f * d;
+    float x = cos(v)*(0.31f + depth * 0.068f);
+    float y = sin(v)*(0.12f + depth * 0.035f);
+    float radial = radius + x*cos(twist) - y*sin(twist);
+    float z = 0.155f * sin(2.0f*u - t) + x*sin(twist) + y*cos(twist);
+    return turn(float3(radial*cos(u), radial*sin(u), z), t);
+}
+
+vertex SculptureOut sculpture(uint vi [[vertex_id]], constant Parameters &a [[buffer(0)]]) {
+    float2 uv = float2(float(vi / (FACES+1u)) / float(SLICES), float(vi % (FACES+1u)) / float(FACES));
+    float u = uv.x * TAU, v = uv.y * TAU;
+    float t = a.sizeTime.z, depth = a.placement.y;
+    float3 pos = band(u, v, t, depth);
+    float3 tu = band(u+0.002f,v,t,depth) - band(u-0.002f,v,t,depth);
+    float3 tv = band(u,v+0.002f,t,depth) - band(u,v-0.002f,t,depth);
+    float3 normal = normalize(cross(tu,tv));
+    float perspective = 4.8f / (4.8f - pos.z);
+    float2 screen = a.sizeTime.xy;
+    float2 xy = pos.xy * perspective * min(screen.x,screen.y) / screen * 0.704f * a.sizeTime.w;
+    xy.x += a.placement.x * 2.0f; xy.y += 0.030f;
+    SculptureOut o;
+    o.position = float4(xy, clamp(0.48f - pos.z * 0.28f,0.005f,0.99f), 1.0f);
+    o.normal = normal;
+    o.world = pos;
+    o.uv = uv;
+    o.cavity = smoothstep(0.36f,1.02f,length(pos));
+    return o;
+}
+
+float ribbon(float x, float width) { x /= width; return exp(-x*x); }
+fragment half4 satin(SculptureOut s [[stage_in]], constant Parameters &a [[buffer(0)]]) {
+    float3 N = normalize(s.normal);
+    float3 V = normalize(float3(0,0,4.8f)-s.world);
+    float3 R = reflect(-V,N);
+    float edge = powr(1.0f - saturate(dot(N,V)), 3.8f);
+    float along = TAU * s.uv.y;
+    float u = TAU * s.uv.x;
+    float3 tint = a.tint.rgb;
+    float upper = dot(R,normalize(float3(-0.34f,0.87f,0.36f)));
+    float strip = dot(R,normalize(float3(0.89f,0.37f,-0.24f)));
+    float rim = dot(R,normalize(float3(0.57f,-0.62f,-0.49f)));
+    float key = 0.34f * smoothstep(0.75f,0.99f,upper);
+    key += 0.48f * ribbon(strip + 0.035f, 0.11f) * smoothstep(0.45f,0.92f,upper);
+    float soft = smoothstep(-0.25f,0.94f,upper);
+    float light = 0.018f + 0.045f*(N.y*0.5f+0.5f) + soft*0.18f + key;
+    light += ribbon(strip+0.24f,0.048f)*smoothstep(-0.15f,0.9f,R.y)*0.45f;
+    light += smoothstep(0.42f,1.0f,rim)*0.27f;
+    light += edge*(0.18f + 0.17f*saturate(N.y));
+
+    // Diamond-cut hairlines follow the surface. Fade as each period falls below
+    // 1.7 pixels, preventing the edge shimmer of sub-pixel rings on a scaled screen.
+    float rib = s.uv.y*92.0f;
+    float detail = 1.0f - smoothstep(0.23f,0.58f,fwidth(rib));
+    float brushed = 0.5f+0.5f*cos(rib*TAU);
+    float groove = detail * (powr(brushed,6.0f)-0.225f);
+    float cavity = 0.48f + 0.52f*s.cavity;
+    float3 col = tint * light * cavity;
+    col *= 1.0f + groove * a.placement.y * 0.57f;
+    float seam = abs(sin(along - 0.14f));
+    float width = max(fwidth(seam),0.006f);
+    float wire = 1.0f-smoothstep(0.008f,0.008f+width,seam);
+    col += wire * (0.15f+0.43f*soft) * mix(tint,float3(1.0f),0.65f);
+    float3 warmth = mix(float3(0.98f,0.95f,0.86f),tint,0.62f);
+    col += warmth * smoothstep(0.75f,0.998f,rim) * ribbon(R.y+0.6f,0.16f) * 0.37f;
+    col += mix(tint,float3(1.0f),0.58f) * key*key*0.60f;
+    col *= a.placement.z;
+    col += speckle(s.position.xy)*0.006f;
+    return half4(half3(saturate(col)),1);
+}

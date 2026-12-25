@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- squircle base -->
+    <linearGradient id="base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1b1f4b"/>
+      <stop offset="0.55" stop-color="#0d1030"/>
+      <stop offset="1" stop-color="#05060f"/>
+    </linearGradient>
+    <radialGradient id="auroraA" cx="0.22" cy="0.18" r="0.62">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="auroraB" cx="0.86" cy="0.88" r="0.66">
+      <stop offset="0" stop-color="#16d9e3" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#16d9e3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="auroraC" cx="0.9" cy="0.12" r="0.5">
+      <stop offset="0" stop-color="#ff5fa2" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- liquid wave inside the glass pane -->
+    <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8b7bff"/>
+      <stop offset="0.5" stop-color="#53b6ff"/>
+      <stop offset="1" stop-color="#2ff3d6"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ff7ac0"/>
+      <stop offset="1" stop-color="#9a7bff"/>
+    </linearGradient>
+
+    <!-- glass pane -->
+    <linearGradient id="glass" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.18"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="0.7" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.6"/>
+    </linearGradient>
+    <linearGradient id="spec" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <clipPath id="squircle">
+      <path d="M512 24c252 0 300 0 394 94s94 142 94 394 0 300-94 394-142 94-394 94-300 0-394-94S24 764 24 512s0-300 94-394S260 24 512 24z"/>
+    </clipPath>
+    <clipPath id="pane">
+      <rect x="214" y="250" width="596" height="420" rx="78"/>
+    </clipPath>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="34" stdDeviation="34" flood-color="#02030a" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Base squircle with aurora -->
+  <g clip-path="url(#squircle)">
+    <rect width="1024" height="1024" fill="url(#base)"/>
+    <rect width="1024" height="1024" fill="url(#auroraA)"/>
+    <rect width="1024" height="1024" fill="url(#auroraB)"/>
+    <rect width="1024" height="1024" fill="url(#auroraC)"/>
+    <!-- light bleed behind pane -->
+    <ellipse cx="512" cy="470" rx="300" ry="190" fill="#5b8cff" opacity="0.35" filter="url(#soft)"/>
+  </g>
+
+  <!-- Glass pane (the "wallpaper" / screen) -->
+  <g filter="url(#shadow)">
+    <rect x="214" y="250" width="596" height="420" rx="78" fill="#0b0e26" fill-opacity="0.35"/>
+    <g clip-path="url(#pane)">
+      <!-- flowing liquid waves = living wallpaper -->
+      <path d="M180 560 C 300 470, 400 640, 520 540 S 740 430, 860 520 L 860 720 L 180 720 Z" fill="url(#wave1)" opacity="0.95"/>
+      <path d="M180 610 C 320 540, 420 690, 560 600 S 760 540, 860 600 L 860 720 L 180 720 Z" fill="url(#wave2)" opacity="0.55"/>
+      <circle cx="660" cy="378" r="56" fill="#ffffff" opacity="0.9"/>
+      <circle cx="660" cy="378" r="96" fill="#ffffff" opacity="0.12"/>
+      <rect x="214" y="250" width="596" height="420" fill="url(#glass)"/>
+      <!-- specular sweep -->
+      <path d="M214 250 H 810 V 330 C 640 300, 420 360, 214 330 Z" fill="url(#spec)" opacity="0.7"/>
+    </g>
+    <rect x="216" y="252" width="592" height="416" rx="76" fill="none" stroke="url(#rim)" stroke-width="5"/>
+  </g>
+
+  <!-- Stand: liquid droplet base -->
+  <path d="M452 716 h120 c10 0 16 8 18 18 l10 50 h-176 l10-50 c2-10 8-18 18-18z" fill="#ffffff" opacity="0.22"/>
+  <rect x="372" y="782" width="280" height="30" rx="15" fill="url(#rim)" opacity="0.85"/>
+
+  <!-- squircle inner rim -->
+  <path clip-path="url(#squircle)" d="M512 24c252 0 300 0 394 94s94 142 94 394 0 300-94 394-142 94-394 94-300 0-394-94S24 764 24 512s0-300 94-394S260 24 512 24z" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="6"/>
+</svg>

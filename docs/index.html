@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0d">
+  <title>Rotating Black — Live wallpapers for Windows and macOS</title>
+  <meta name="description" content="Give each display its own live wallpaper. Build a playlist and change the view at your own pace on Windows and macOS.">
+  <meta property="og:title" content="Rotating Black — One desk. Two worlds.">
+  <meta property="og:description" content="Independent live wallpapers and playlists for Windows and macOS.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://wanghcongcong-lulu.github.io/RotatingBlack/media/hero.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="media/icon.png">
+  <link rel="preload" href="media/hero.jpg" as="image">
+  <script>
+    const preference = new URLSearchParams(location.search).get('lang');
+    const initialLanguage = preference === 'zh' || preference === 'en'
+      ? preference : (/^zh\b/i.test(navigator.language) ? 'zh' : 'en');
+    document.documentElement.lang = initialLanguage === 'zh' ? 'zh-CN' : 'en';
+  </script>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v14m-6-6 6 6 6-6M4 21h16"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><path d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3.5 7.5 6 10m14.5-2.5L18 10"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14a9.2 9.2 0 0 1-11-11 9.35 9.35 0 1 0 11 11Z"/><path d="M17 3v5m-2.5-2.5h5"/></symbol>
+  </svg>
+  <header class="wrap">
+    <a class="brand" href="#top"><img src="media/icon.png" width="40" height="40" alt="">Rotating Black</a>
+    <nav aria-label="Site" data-label-zh="网站导航">
+      <a href="https://github.com/wanghcongcong-lulu/RotatingBlack">GitHub <svg aria-hidden="true"><use href="#out"/></svg></a>
+      <button class="language" type="button" id="language" aria-label="切换到中文" data-label-zh="Switch to English">
+        <span lang="zh-CN" class="en">中文</span><span lang="en" class="zh">EN</span>
+      </button>
+    </nav>
+  </header>
+  <main>
+    <section class="intro wrap" aria-labelledby="headline">
+      <h1 id="headline"><span class="en">One desk. <em>Two worlds.</em></span><span class="zh">一张桌面，<em>两重风景。</em></span></h1>
+      <p class="lead"><span class="en">Give each display its own live wallpaper. <span>Let your favorites play in rotation.</span></span><span class="zh">每块屏幕都能有自己的动态壁纸，<span>也能按你喜欢的节奏轮播。</span></span></p>
+      <div class="actions">
+        <a class="primary" href="#get"><svg aria-hidden="true"><use href="#down"/></svg><span class="en">Get the app</span><span class="zh">获取软件</span></a>
+        <button class="watch" id="watch" type="button" aria-haspopup="dialog" aria-controls="film">
+          <svg class="play" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3q0-1.6 1.5-.8l11 6.8q1.3 1 0 2l-11 6.8Q5 18.6 5 17Z"/></svg>
+          <span class="en">Watch the film</span><span class="zh">观看短片</span><small>0:24</small>
+        </button>
+      </div>
+      <figure class="vista">
+        <img src="media/hero.jpg" width="2160" height="1215" fetchpriority="high" alt="Two monitors side by side, a sunset over a lake on the left and a crescent moon over the water on the right." data-alt-zh="一对并排的显示器，左屏是湖畔夕阳，右屏是星空下的月牙。">
+        <figcaption>
+          <span><svg aria-hidden="true"><use href="#sun"/></svg><span class="en">Display 1 · Sunset</span><span class="zh">屏幕 1 · 暮色</span></span>
+          <span><svg aria-hidden="true"><use href="#moon"/></svg><span class="en">Display 2 · Moonrise</span><span class="zh">屏幕 2 · 月升</span></span>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="playlist wrap" aria-labelledby="pace">
+      <div class="story">
+        <p class="label"><span class="en">Wallpaper playlists</span><span class="zh">壁纸轮播</span></p>
+        <h2 id="pace"><span class="en">From sunset<br>to moonrise.</span><span class="zh">让落日，<br>慢慢换成星空。</span></h2>
+        <p class="copy"><span class="en">Choose a few wallpapers and set an interval. Tap the times to preview a playlist that changes every 30 minutes.</span><span class="zh">选几张喜欢的壁纸，设好切换间隔。点一下时间，预览这组每半小时换一次风景的轮播。</span></p>
+      </div>
+      <div class="preview" data-scene="sunset">
+        <div class="landscape" role="img" aria-label="Golden sunset over a lake">
+          <div></div><div></div>
+        </div>
+        <div class="times" role="group" aria-label="Preview a playlist" data-label-zh="预览轮播">
+          <button type="button" data-select="sunset" aria-pressed="true"><svg aria-hidden="true"><use href="#sun"/></svg>18:00</button>
+          <span aria-hidden="true"><i></i><b class="en">+30 min</b><b class="zh">+30 分钟</b><i></i></span>
+          <button type="button" data-select="moon" aria-pressed="false"><svg aria-hidden="true"><use href="#moon"/></svg>18:30</button>
+        </div>
+      </div>
+    </section>
+    <section class="get wrap" id="get" aria-labelledby="download">
+      <img src="media/icon.png" width="82" height="82" alt="" loading="lazy">
+      <h2 id="download"><span class="en">Get Rotating Black</span><span class="zh">获取 Rotating Black</span></h2>
+      <div class="platforms">
+        <a href="https://rotating-black.pages.dev/?platform=windows#get">
+          <span>Windows<small>1.7.6</small></span><svg aria-hidden="true"><use href="#out"/></svg>
+        </a>
+        <a href="https://rotating-black.pages.dev/?platform=mac#get">
+          <span>macOS<small><span class="en">Public release · </span><span class="zh">公开版 · </span>RC2 Build 3</small></span><svg aria-hidden="true"><use href="#out"/></svg>
+        </a>
+      </div>
+      <p class="note"><span class="en">Both links open the official download page.</span><span class="zh">两个版本均前往官网获取。</span></p>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p><span class="en">Client source available under the <a href="https://github.com/wanghcongcong-lulu/RotatingBlack/blob/main/LICENSE.md">PolyForm Noncommercial License 1.0.0</a>.</span><span class="zh">客户端源码按 <a href="https://github.com/wanghcongcong-lulu/RotatingBlack/blob/main/LICENSE.md">PolyForm Noncommercial 1.0.0</a> 许可公开，限非商业使用。</span></p>
+    <a href="https://github.com/wanghcongcong-lulu/RotatingBlack"><span class="en">View source</span><span class="zh">查看源码</span><svg aria-hidden="true"><use href="#out"/></svg></a>
+  </footer>
+  <dialog id="film" aria-labelledby="film-name">
+    <h2 class="sr-only" id="film-name"><span class="en">Two Worlds — Concept film</span><span class="zh">两重风景 · 概念短片</span></h2>
+    <video controls playsinline preload="none" poster="media/cover.jpg" data-src="media/film.mp4" aria-describedby="film-text"></video>
+    <button id="dismiss" type="button" autofocus aria-label="Close film" data-label-zh="关闭短片"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <p class="sr-only" id="film-text"><span class="en">A 24-second concept film with music and no narration. Two displays show sunset and moonrise. One display cycles through three scenes at 30-minute intervals.</span><span class="zh">24 秒配乐概念短片，无旁白，英文字幕。两台显示器分别映出落日和星月，随后单屏以半小时为间隔轮播三幅风景。</span></p>
+  </dialog>
+</body>
+</html>

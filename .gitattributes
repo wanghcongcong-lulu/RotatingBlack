@@ -1,0 +1,11 @@
+* text=auto
+*.command text eol=lf
+*.py text eol=lf
+*.cpp text eol=lf
+*.swift text eol=lf
+*.md text eol=lf
+*.jpg binary
+*.png binary
+*.ico binary
+*.webp binary
+*.mp4 binary

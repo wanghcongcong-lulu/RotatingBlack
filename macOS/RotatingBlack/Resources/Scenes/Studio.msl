@@ -1,0 +1,106 @@
+#include <metal_stdlib>
+using namespace metal;
+
+// Port of the owner's Rotating Black 1.7.3 ui/studio/player.js.
+// The photo, red/green/blue mask and original motion coefficients are kept.
+// UV (0,0) maps to the top left of the imported image and editor.
+struct Scene {
+    float4 frame;    // width, height, t modulo 200π, photo ratio
+    float4 motion;   // wind, water, breath, depth
+    float4 optics;   // glow, age, pointer.x/y
+    float4 touches;  // hit.x/y, mask preview channel + 1, particle style
+    float4 tint;     // tint.rgb, local time in an eight-second segment
+};
+struct ScreenPoint { float4 position [[position]]; float2 uv; };
+vertex ScreenPoint studioVertex(uint i [[vertex_id]]) {
+    float2 p = float2(float((i << 1) & 2u), float(i & 2u));
+    return {float4(p*2-1,0,1), float2(p.x,1-p.y)};
+}
+
+fragment float4 studioFragment(ScreenPoint in [[stage_in]],
+                                constant Scene &s [[buffer(0)]],
+                                texture2d<float> photo [[texture(0)]],
+                                texture2d<float> mask [[texture(1)]]) {
+    constexpr sampler linearSampler(coord::normalized, address::clamp_to_edge, filter::linear);
+    float2 uv = in.uv;
+    float aspect=s.frame.x/s.frame.y;
+    float2 crop=min(1.0f, float2(aspect/s.frame.w,s.frame.w/aspect));
+    float2 p=(uv-.5f)*crop+.5f;
+    float3 w=mask.sample(linearSampler,p).rgb;
+    if (s.touches.z>0.5f) {
+        float ink=w[min(2u,uint(s.touches.z)-1u)];
+        float3 original=photo.sample(linearSampler,p).rgb;
+        return float4(mix(original,float3(0.07f,0.94f,0.77f),0.52f*ink),1);
+    }
+    float t=s.frame.z;
+    float2 offset=0;
+    float breeze=sin(t*1.67f+p.y*9)+.38f*sin(t*2.4f+p.x*11+p.y*16);
+    offset.x+=w.r*s.motion.x*.016f*breeze;
+    float wave=sin(122*p.y+2.4f*t+3*sin(7*p.x+t))+.48f*sin(220*p.y-3.1f*t);
+    offset+=w.g*s.motion.y*float2(.009f*wave,.004f*cos(91*p.y+t*1.6f+7*p.x));
+    offset+=w.b*s.motion.z*(p-float2(.5f,.68f))*.033f*sin(t*1.75f);
+    if(s.optics.y<4) {
+        float2 delta=(uv-s.touches.xy)*float2(aspect,1);
+        float radius=length(delta);
+        float pulse=exp(-36*abs(radius-.42f*s.optics.y)-1.7f*s.optics.y);
+        offset+=.022f*pulse*sin(76*(radius-.42f*s.optics.y))*delta/max(radius,.001f);
+    }
+    p=.5f+(p-.5f)*(1-.046f*s.motion.w)+s.optics.zw*.021f*s.motion.w;
+    float3 color=photo.sample(linearSampler,p+offset).rgb;
+    float light=smoothstep(.35f,1.f,dot(color,float3(.299f,.587f,.114f)));
+    color+=color*(s.optics.x*(.18f+.10f*sin(t*1.3f))*light);
+    return float4(color,1);
+}
+
+struct Particle {
+    float4 position [[position]];
+    float2 local;
+    float4 tint;
+    float style;
+};
+float seed(uint z) {
+    z=((z>>16)^z)*0x7feb352du;
+    z=((z>>15)^z)*0x846ca68bu;
+    return float((z>>16)^z)/4294967296.0f;
+}
+// No long epochs in single precision: the CPU has already folded the
+// preceding segment into the horizontal, vertical and brightness phases.
+inline float3 studioMotion(uint i,float style,float t,float4 phase) {
+    constexpr float turn=6.28318530718f;
+    float vertical=style>2.5f ? .62f : (style>1.5f ? .075f : -.035f);
+    float3 delta=float3(.42f/turn,vertical,2.f/turn)*(phase.w*t);
+    float3 cycles=fract(phase.xyz+delta);
+    float2 seedXY=float2(seed(i*4+1),seed(i*4+2));
+    float2 middle=fract(seedXY+float2(.08f*sin(turn*cycles.x+i),cycles.y));
+    return float3(middle,.55f+.32f*sin(i+turn*cycles.z));
+}
+
+vertex Particle studioParticle(uint vertexID [[vertex_id]],uint i [[instance_id]],
+                                constant Scene &s [[buffer(0)]],
+                                constant float4 *phases [[buffer(1)]]) {
+    float style=s.touches.w;
+    float size=(.45f+seed(i*4+4))*max(.55f,s.frame.y/700);
+    float3 sample=studioMotion(i,style,s.tint.w,phases[i]);
+    float2 middle=sample.xy;
+    float opacity=sample.z;
+    float2 q=float2(float(vertexID & 1u),float((vertexID>>1)&1u))*2-1;
+    float2 offset=q*size*5.5f;
+    if(style>2.5f) {
+        float2 direction=normalize(float2(-3.f,15.f));
+        offset=direction*size*7.65f*q.y + float2(direction.y,-direction.x)*max(.8f,s.frame.y/900)*q.x;
+    }
+    float2 pos=(middle+offset/s.frame.xy)*float2(2,-2)+float2(-1,1);
+    return {float4(pos,0,1),q,float4(s.tint.rgb,opacity),style};
+}
+fragment float4 studioDot(Particle p [[stage_in]]) {
+    float alpha;
+    if (p.style>2.5f) {
+        alpha=1-smoothstep(.36f,.98f,abs(p.local.x));
+    } else {
+        float d=length(p.local);
+        float edge=max(fwidth(d),.008f);
+        alpha=1-smoothstep(.30f-edge,.30f+edge,d);
+        if(p.style<1.5f) alpha=max(alpha,.20f*(1-smoothstep(.28f,1.f,d)));
+    }
+    return float4(p.tint.rgb,p.tint.a*alpha);
+}
